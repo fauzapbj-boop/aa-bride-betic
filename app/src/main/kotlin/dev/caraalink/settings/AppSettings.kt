@@ -205,6 +205,14 @@ object AppSettings {
     fun webLimitQuality(context: Context): Boolean =
         prefs(context).getBoolean("web_limit_quality", true)
 
+    /** Forces H.264 over VP9/AV1 in YouTube so the phone uses its hardware decoder instead of CPU. */
+    fun webForceH264(context: Context): Boolean =
+        prefs(context).getBoolean("web_force_h264", true)
+
+    /** Hides YouTube Shorts shelves in the web panel to reduce scrolling/preview render load. */
+    fun webHideShorts(context: Context): Boolean =
+        prefs(context).getBoolean("web_hide_shorts", true)
+
     /**
      * Whether the app listens for the steering wheel's Next/Previous/Play-pause.
      *

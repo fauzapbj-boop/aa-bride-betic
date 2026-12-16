@@ -110,24 +110,6 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
                     dev.caraalink.web.WebLoginActivity.intent(context, dev.caraalink.web.WebTarget.YOUTUBE),
                 )
             }
-            SettingsRow(
-                rememberVectorPainter(Icons.Rounded.Person),
-                stringResource(R.string.web_login_netflix),
-                supporting = stringResource(R.string.settings_web_login_hint),
-            ) {
-                context.startActivity(
-                    dev.caraalink.web.WebLoginActivity.intent(context, dev.caraalink.web.WebTarget.NETFLIX),
-                )
-            }
-            SettingsRow(
-                rememberVectorPainter(Icons.Rounded.Person),
-                stringResource(R.string.web_login_vidio),
-                supporting = stringResource(R.string.settings_web_login_hint),
-            ) {
-                context.startActivity(
-                    dev.caraalink.web.WebLoginActivity.intent(context, dev.caraalink.web.WebTarget.VIDIO),
-                )
-            }
             SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.settings_advanced)) {
                 context.startActivity(Intent(context, SettingsActivity::class.java))
             }

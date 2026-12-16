@@ -100,13 +100,23 @@
     <PreferenceCategory android:title="Web panel">
         <SwitchPreferenceCompat
             android:key="web_skip_ads"
-            android:title="Skip YouTube ads"
-            android:summary="Clicks YouTube's Skip button as soon as it appears, in the YouTube and TV panels. Not an ad blocker: the ad still plays until YouTube offers the button. Turn off if a video starts behaving strangely."
+            android:title="Block YouTube &amp; YT Music ads"
+            android:summary="Blocks YouTube/YT Music ad requests and player ad payloads before they play, with automatic Skip fallback. Turn off if a video behaves strangely."
             android:defaultValue="true" />
         <SwitchPreferenceCompat
             android:key="web_limit_quality"
             android:title="Limit YouTube quality (480p)"
             android:summary="Keeps the web panel from decoding a high-resolution stream next to Android Auto, which is what makes both stutter. Turn off if the picture looks too soft."
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="web_force_h264"
+            android:title="Force H.264 video (h264ify)"
+            android:summary="Rejects VP9/AV1 so YouTube uses hardware H.264 decoding instead of CPU, reducing heat and stutter."
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="web_hide_shorts"
+            android:title="Hide YouTube Shorts"
+            android:summary="Hides Shorts shelves in YouTube to keep scrolling and rendering lighter."
             android:defaultValue="true" />
         <SwitchPreferenceCompat
             android:key="web_keyboard_full"

@@ -28,20 +28,8 @@ enum class WebTarget(
         "https://m.youtube.com", "YouTube", dev.caraalink.R.drawable.ic_web_youtube,
         "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm.youtube.com%2F",
     ),
-    NETFLIX(
-        "https://www.netflix.com/browse", "Netflix", dev.caraalink.R.drawable.ic_web_netflix,
-        "https://www.netflix.com/login",
-        desktopSite = true,
-    ),
-    TV(
-        "https://tv-digital-id.local/", "TV Live ID", dev.caraalink.R.drawable.ic_web_tv,
-        "https://tv-digital-id.local/",
-    ),
-    VIDIO(
-        "https://www.vidio.com", "Vidio", dev.caraalink.R.drawable.ic_web_vidio,
-        // Verified against the live site: this is the real login page ("Halaman Login - Login
-        // Vidio.com"). /users/sign_in is NOT it -- Vidio reads that as a user channel called
-        // "sign_in" and lands on "Streaming Channel Mr 2026", a page about nobody.
-        "https://m.vidio.com/users/login",
+    YOUTUBE_MUSIC(
+        "https://music.youtube.com", "YouTube Music", dev.caraalink.R.drawable.ic_web_ytmusic,
+        "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F",
     ),
 }

@@ -91,24 +91,13 @@ class AppSheet(context: Context) : FrameLayout(context) {
         addView(title)
 
         addView(section("APLIKASI"))
-        // Two rows of two: four tiles across one row would squeeze the labels at car-screen widths.
-        // The order is the owner's: YouTube, Netflix, TV, Vidio.
-        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val row1 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         row1.addView(
             tile(WebTarget.YOUTUBE),
             LinearLayout.LayoutParams(0, dp(96), 1f).apply { setMargins(0, 0, dp(12), 0) },
         )
-        row1.addView(tile(WebTarget.NETFLIX), LinearLayout.LayoutParams(0, dp(96), 1f))
-        val row2 = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(
-            tile(WebTarget.TV),
-            LinearLayout.LayoutParams(0, dp(96), 1f).apply { setMargins(0, 0, dp(12), 0) },
-        )
-        row2.addView(tile(WebTarget.VIDIO), LinearLayout.LayoutParams(0, dp(96), 1f))
-        grid.addView(row1)
-        grid.addView(row2, LinearLayout.LayoutParams(MATCH_PARENT, dp(96)).apply { topMargin = dp(12) })
-        addView(grid)
+        row1.addView(tile(WebTarget.YOUTUBE_MUSIC), LinearLayout.LayoutParams(0, dp(96), 1f))
+        addView(row1)
 
         addView(section("TATA LETAK"))
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }

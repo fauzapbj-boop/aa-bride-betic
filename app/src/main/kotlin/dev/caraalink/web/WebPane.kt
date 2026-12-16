@@ -146,18 +146,26 @@ class WebPane(
                 return false
             }
 
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                TvIndex.serve(context, request.url)
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (dev.caraalink.settings.AppSettings.webSkipAds(context) &&
+                    YouTubeOptimizer.shouldBlockUri(request.url)
+                ) {
+                    return YouTubeOptimizer.emptyResponse()
+                }
+                return null
+            }
+
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                if (url != null) installYouTubeOptimizer(url)
+            }
 
             override fun onPageFinished(view: WebView, url: String) {
+                installYouTubeOptimizer(url)
                 installFocusWatcher()
                 if (dev.caraalink.settings.AppSettings.webSkipAds(context)) installAdSkipper()
                 if (dev.caraalink.settings.AppSettings.webLimitQuality(context)) installQualityCap(url)
                 refreshNav()
-                // The verdict on a site that may refuse to play (Netflix most of all) is its final
-                // URL and title, so it is recorded once per load instead of being guessed at.
                 logger.log("loaded $url title=${view.title ?: ""}")
-                if (target.desktopSite) logPageVerdict()
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
@@ -417,6 +425,23 @@ class WebPane(
         )
     }
 
+    private fun installYouTubeOptimizer(url: String) {
+        val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()
+        if (!YouTubeOptimizer.isYouTubeHost(host)) return
+        val blockAds = dev.caraalink.settings.AppSettings.webSkipAds(context)
+        val forceH264 = dev.caraalink.settings.AppSettings.webForceH264(context)
+        val hideShorts = dev.caraalink.settings.AppSettings.webHideShorts(context)
+        if (!blockAds && !forceH264 && !hideShorts) return
+        web.evaluateJavascript(
+            YouTubeOptimizer.bootstrapScript(
+                blockAds = blockAds,
+                forceH264 = forceH264,
+                hideShorts = hideShorts,
+            ),
+            null,
+        )
+    }
+
     /**
      * Caps YouTube at 480p while the pane plays.
      *
@@ -535,14 +560,12 @@ class WebPane(
               // video, and this cannot silently stop working.
               function tick(){
                 var ad = adShowing();
+                if (!ad) return;
                 var now = Date.now();
-                // The shape only matters for diagnosis, so it is sampled when an ad is on screen or
-                // every couple of seconds -- not on every tick, which would walk the DOM for nothing.
-                if (ad || now - probeTickAt > 2000) {
+                if (now - probeTickAt > 2000) {
                   probeTickAt = now;
                   probeSignature();
                 }
-                if (!ad) return;
                 if (now - clickedAt < 1500) return;
                 if (!clickSkip() && now - seenAt > 10000) {
                   seenAt = now;
@@ -583,8 +606,10 @@ class WebPane(
      */
     fun mediaKey(code: Int) {
         val script = when (code) {
-            KeyEvent.KEYCODE_MEDIA_NEXT -> tapControl(".ytp-next-button") to "next"
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> tapControl(".ytp-prev-button") to "previous"
+            KeyEvent.KEYCODE_MEDIA_NEXT ->
+                tapControl(".ytp-next-button, tp-yt-paper-icon-button.next-button, .next-button") to "next"
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS ->
+                tapControl(".ytp-prev-button, tp-yt-paper-icon-button.previous-button, .previous-button") to "previous"
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> videoAction("toggle") to "play/pause"
             KeyEvent.KEYCODE_MEDIA_PLAY -> videoAction("play") to "play"
             KeyEvent.KEYCODE_MEDIA_PAUSE -> videoAction("pause") to "pause"

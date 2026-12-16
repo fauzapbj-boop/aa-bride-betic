@@ -77,7 +77,10 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         val c = codec ?: return
         dev.caraalink.diagnostics.PerfStats.recordAaFrame(nal.size)
         try {
-            val index = freeInputs.poll(10, TimeUnit.MILLISECONDS) ?: run {
+            // Every later P-frame references this one, and AA sends keyframes rarely: a frame dropped
+            // here smears the picture for seconds. A short wait is much cheaper than that, so only
+            // give up when the decoder is genuinely stuck.
+            val index = freeInputs.poll(INPUT_WAIT_MS, TimeUnit.MILLISECONDS) ?: run {
                 dev.caraalink.diagnostics.PerfStats.aaDecoderMisses++
                 return
             }
@@ -103,5 +106,6 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
 
     private companion object {
         const val TAG = "AaVideoDecoder"
+        const val INPUT_WAIT_MS = 60L
     }
 }

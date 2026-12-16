@@ -223,7 +223,12 @@ class AaSessionProbe(
     // feed() calls were queued on the SAME single mediaExecutor thread as
     // video decode, so a video backlog delayed audio right along with it.
     // A separate thread means one falling behind can't stall the other.
-    private val audioExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "AaSessionProbe-audio").apply { isDaemon = true } }
+    private val audioExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+            r.run()
+        }, "AaSessionProbe-audio").apply { isDaemon = true }
+    }
 
     /**
      * Sends one touch event on the INPUT_SOURCE channel: `InputReport{

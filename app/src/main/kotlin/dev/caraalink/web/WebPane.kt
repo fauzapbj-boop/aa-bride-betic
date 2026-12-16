@@ -152,6 +152,7 @@ class WebPane(
             override fun onPageFinished(view: WebView, url: String) {
                 installFocusWatcher()
                 if (dev.caraalink.settings.AppSettings.webSkipAds(context)) installAdSkipper()
+                if (dev.caraalink.settings.AppSettings.webLimitQuality(context)) installQualityCap(url)
                 refreshNav()
                 // The verdict on a site that may refuse to play (Netflix most of all) is its final
                 // URL and title, so it is recorded once per load instead of being guessed at.
@@ -414,6 +415,42 @@ class WebPane(
             """.trimIndent(),
             null,
         )
+    }
+
+    /**
+     * Caps YouTube at 480p while the pane plays.
+     *
+     * YouTube picks its quality from bandwidth, not from what this phone can afford: a 720p/1080p
+     * stream is a third hardware video session on top of AA's decoder and the car encoder, which is
+     * what makes Android Auto stutter once the pane opens. The pane is part of a small car screen, so
+     * 480p loses nothing visible. Uses the player's own API when it has one, otherwise does nothing.
+     * Event-driven (each `playing`), no timer.
+     */
+    private fun installQualityCap(url: String) {
+        val host = runCatching { android.net.Uri.parse(url).host ?: "" }.getOrDefault("")
+        if (!host.endsWith("youtube.com")) return
+        web.evaluateJavascript(
+            """
+            (function(){
+              if (window.__aaBridgeQuality) return;
+              window.__aaBridgeQuality = true;
+              var Q = 'large';
+              function cap(){
+                try {
+                  var p = document.getElementById('movie_player');
+                  if (!p) return;
+                  if (typeof p.setPlaybackQualityRange === 'function') p.setPlaybackQualityRange(Q, Q);
+                  if (typeof p.setPlaybackQuality === 'function') p.setPlaybackQuality(Q);
+                } catch (e) {}
+              }
+              document.addEventListener('playing', cap, true);
+              document.addEventListener('loadedmetadata', cap, true);
+              cap();
+            })();
+            """.trimIndent(),
+            null,
+        )
+        logger.log("quality cap installed (480p)")
     }
 
     /**

@@ -727,6 +727,7 @@ class UsbLinkForegroundService : Service() {
     }
 
     private fun acquireWakeLock() {
+        acquireWifiLock()
         if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "caraalink:usb-link").apply {
@@ -738,6 +739,26 @@ class UsbLinkForegroundService : Service() {
     private fun releaseWakeLock() {
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
+        wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
+        wifiLock = null
+    }
+
+    /**
+     * Keeps the Wi-Fi radio out of power save for the session. Without it the radio may batch
+     * packets to its beacon interval (~100 ms), which over Wi-Fi Direct or a joined network is felt
+     * as touch lag and stutter. Held exactly as long as the wake lock; harmless over a cable.
+     */
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+
+    private fun acquireWifiLock() {
+        if (wifiLock?.isHeld == true) return
+        val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager ?: return
+        wifiLock = runCatching {
+            wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "caraalink:link").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }.onFailure { Log.w(TAG, "wifi low-latency lock failed", it) }.getOrNull()
     }
 
     private fun createNotificationChannel() {

@@ -104,6 +104,11 @@
             android:summary="Clicks YouTube's Skip button as soon as it appears, in the YouTube and TV panels. Not an ad blocker: the ad still plays until YouTube offers the button. Turn off if a video starts behaving strangely."
             android:defaultValue="true" />
         <SwitchPreferenceCompat
+            android:key="web_limit_quality"
+            android:title="Limit YouTube quality (480p)"
+            android:summary="Keeps the web panel from decoding a high-resolution stream next to Android Auto, which is what makes both stutter. Turn off if the picture looks too soft."
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
             android:key="web_keyboard_full"
             android:title="Full-width keyboard"
             android:summary="On: the keyboard spans the whole car screen. Off: it stays inside the web panel so Android Auto remains visible while typing."

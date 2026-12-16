@@ -85,7 +85,9 @@ class AaAudioPlayer(
                     .setChannelMask(channelMask)
                     .build(),
             )
-            .setBufferSizeInBytes(minBuf.coerceAtLeast(4096) * 2)
+            // AA audio arrives in bursts behind video on the same link; a few tens of ms of buffer
+            // underran on every hiccup and was heard as a dropout. ~250 ms rides those out.
+            .setBufferSizeInBytes(maxOf(minBuf.coerceAtLeast(4096) * 2, sampleRate * channelCount * 2 / 4))
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         // CarbitLink's own wire protocol doesn't carry audio to the car at
@@ -177,7 +179,7 @@ class AaAudioPlayer(
         val c = codec ?: return
         val t = track ?: return
         try {
-            val inIndex = c.dequeueInputBuffer(10_000)
+            val inIndex = c.dequeueInputBuffer(50_000)
             if (inIndex >= 0) {
                 val buffer = c.getInputBuffer(inIndex) ?: return
                 buffer.clear()

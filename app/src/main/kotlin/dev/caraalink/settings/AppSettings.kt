@@ -199,6 +199,13 @@ object AppSettings {
         prefs(context).getBoolean("web_skip_ads", true)
 
     /**
+     * Caps YouTube in the web panel at 480p. On by default: a high-quality stream is one more
+     * hardware video session competing with Android Auto's own decoder and the car encoder.
+     */
+    fun webLimitQuality(context: Context): Boolean =
+        prefs(context).getBoolean("web_limit_quality", true)
+
+    /**
      * Whether the app listens for the steering wheel's Next/Previous/Play-pause.
      *
      * It has to hold a media session to hear them, and while that session is up it is a candidate

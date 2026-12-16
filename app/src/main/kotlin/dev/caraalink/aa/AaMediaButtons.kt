@@ -42,13 +42,31 @@ class AaMediaButtons(
             KeyEvent.KEYCODE_MEDIA_PLAY,
             KeyEvent.KEYCODE_MEDIA_PAUSE,
         )
+
+        @Volatile private var activeInstance: AaMediaButtons? = null
+
+        /** Re-asserts our MediaSession as active so WebView audio does not steal AVRCP steering-wheel keys. */
+        fun refreshIfActive() {
+            activeInstance?.refreshActive()
+        }
     }
 
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile private var session: MediaSession? = null
 
+    private fun activePlaybackState(): PlaybackState =
+        PlaybackState.Builder()
+            .setActions(
+                PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                    PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or
+                    PlaybackState.ACTION_SKIP_TO_PREVIOUS,
+            )
+            .setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+            .build()
+
     fun start() {
+        activeInstance = this
         main.post {
             if (session != null) return@post
             runCatching {
@@ -61,16 +79,7 @@ class AaMediaButtons(
                 )
                 // The actions advertised over AVRCP. Without them some head units send nothing at
                 // all: they only offer the transport controls the phone says it has.
-                s.setPlaybackState(
-                    PlaybackState.Builder()
-                        .setActions(
-                            PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-                                PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or
-                                PlaybackState.ACTION_SKIP_TO_PREVIOUS,
-                        )
-                        .setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
-                        .build(),
-                )
+                s.setPlaybackState(activePlaybackState())
                 s.isActive = true
                 session = s
                 logger.log("media buttons: listening")
@@ -78,7 +87,18 @@ class AaMediaButtons(
         }
     }
 
+    fun refreshActive() {
+        main.post {
+            val s = session ?: return@post
+            runCatching {
+                s.setPlaybackState(activePlaybackState())
+                s.isActive = true
+            }
+        }
+    }
+
     fun release() {
+        if (activeInstance === this) activeInstance = null
         main.post {
             val s = session ?: return@post
             session = null

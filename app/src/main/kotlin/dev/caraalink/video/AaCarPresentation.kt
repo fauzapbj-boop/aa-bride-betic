@@ -167,6 +167,12 @@ class AaCarPresentation(
         // which one triggered this particular down/up/move.
         var lastMoveAt = 0L
         texture.setOnTouchListener { v, ev ->
+            if (splitLayout?.isPipMode == true) {
+                if (ev.actionMasked == MotionEvent.ACTION_UP) {
+                    applyPreset(fractionBeforeFullscreen.coerceIn(0.35f, 0.70f))
+                }
+                return@setOnTouchListener true
+            }
             val action = when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> 0
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1

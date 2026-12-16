@@ -165,6 +165,7 @@ class WebPane(
                 if (dev.caraalink.settings.AppSettings.webSkipAds(context)) installAdSkipper()
                 if (dev.caraalink.settings.AppSettings.webLimitQuality(context)) installQualityCap(url)
                 refreshNav()
+                dev.caraalink.aa.AaMediaButtons.refreshIfActive()
                 logger.log("loaded $url title=${view.title ?: ""}")
             }
 
@@ -606,10 +607,8 @@ class WebPane(
      */
     fun mediaKey(code: Int) {
         val script = when (code) {
-            KeyEvent.KEYCODE_MEDIA_NEXT ->
-                tapControl(".ytp-next-button, tp-yt-paper-icon-button.next-button, .next-button") to "next"
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS ->
-                tapControl(".ytp-prev-button, tp-yt-paper-icon-button.previous-button, .previous-button") to "previous"
+            KeyEvent.KEYCODE_MEDIA_NEXT -> triggerSkip(next = true) to "next"
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> triggerSkip(next = false) to "previous"
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> videoAction("toggle") to "play/pause"
             KeyEvent.KEYCODE_MEDIA_PLAY -> videoAction("play") to "play"
             KeyEvent.KEYCODE_MEDIA_PAUSE -> videoAction("pause") to "pause"
@@ -622,8 +621,8 @@ class WebPane(
                 logger.log("media $what: the page has no control for it")
                 return@evaluateJavascript
             }
-            if (what == "next" || what == "previous") {
-                val parts = value.split(',')
+            if (value.startsWith("tap:")) {
+                val parts = value.removePrefix("tap:").split(',')
                 val x = parts.getOrNull(0)?.toFloatOrNull()
                 val y = parts.getOrNull(1)?.toFloatOrNull()
                 if (x == null || y == null) {
@@ -633,28 +632,64 @@ class WebPane(
                     tapAt(x, y)
                 }
             } else {
-                logger.log("media $what: video is now $value")
+                logger.log("media $what: $value")
             }
         }
     }
 
-    /** Centre of a player button in device pixels, or empty when the page has none. */
-    private fun tapControl(selector: String): String = """
-        (function(){
-          var b = document.querySelector('$selector');
-          if (!b) return '';
-          var r = b.getBoundingClientRect();
-          if (r.width < 8 || r.height < 8) return '';
-          var dpr = window.devicePixelRatio || 1;
-          return Math.round((r.left + r.width / 2) * dpr) + ',' +
-                 Math.round((r.top + r.height / 2) * dpr);
-        })()
-    """.trimIndent()
+    /**
+     * Triggers Next or Previous on both YouTube (`m.youtube.com`) and YouTube Music
+     * (`music.youtube.com`). Prefers returning coordinates of a visible button for a trusted tap,
+     * and falls back to the YouTube player API, direct click, or Shift+N / Shift+P when the
+     * player's on-screen controls are auto-hidden.
+     */
+    private fun triggerSkip(next: Boolean): String {
+        val selectors = if (next) {
+            ".ytp-next-button, ytmusic-player-bar .next-button, tp-yt-paper-icon-button.next-button, .next-button, " +
+                "button[aria-label*='Next' i], button[aria-label*='Berikut' i], button[aria-label*='Selanjutnya' i]"
+        } else {
+            ".ytp-prev-button, ytmusic-player-bar .previous-button, tp-yt-paper-icon-button.previous-button, .previous-button, " +
+                "button[aria-label*='Previous' i], button[aria-label*='Sebelum' i]"
+        }
+        val playerMethod = if (next) "nextVideo" else "previousVideo"
+        val keyChar = if (next) "N" else "P"
+        val keyCode = if (next) 78 else 80
+        return """
+            (function(){
+              var nodes = document.querySelectorAll("$selectors");
+              for (var i = 0; i < nodes.length; i++) {
+                var b = nodes[i];
+                var r = b.getBoundingClientRect();
+                if (r.width >= 8 && r.height >= 8) {
+                  var dpr = window.devicePixelRatio || 1;
+                  return 'tap:' + Math.round((r.left + r.width / 2) * dpr) + ',' +
+                         Math.round((r.top + r.height / 2) * dpr);
+                }
+              }
+              try {
+                var p = document.getElementById('movie_player');
+                if (p && typeof p.$playerMethod === 'function') {
+                  p.$playerMethod();
+                  return 'player-api:$playerMethod';
+                }
+              } catch (e) {}
+              if (nodes.length > 0) {
+                try { nodes[0].click(); return 'clicked-hidden'; } catch (e) {}
+              }
+              try {
+                var ev = new KeyboardEvent('keydown', { key: '$keyChar', code: 'Key$keyChar', keyCode: $keyCode, which: $keyCode, shiftKey: true, bubbles: true });
+                document.dispatchEvent(ev);
+                return 'key:Shift+$keyChar';
+              } catch (e) {}
+              return '';
+            })()
+        """.trimIndent()
+    }
 
-    /** "toggle", "play" or "pause", applied to the page's own video element. */
+    /** "toggle", "play" or "pause", applied to the page's own media element. */
     private fun videoAction(action: String): String = """
         (function(){
-          var v = document.querySelector('video');
+          var v = document.querySelector('video, audio');
           if (!v) return '';
           if ('$action' === 'toggle') { if (v.paused) v.play(); else v.pause(); }
           else if ('$action' === 'play') { if (v.paused) v.play(); }

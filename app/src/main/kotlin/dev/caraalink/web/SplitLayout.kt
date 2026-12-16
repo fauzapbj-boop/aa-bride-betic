@@ -46,11 +46,60 @@ class SplitLayout(context: Context) : ViewGroup(context) {
             requestLayout()
         }
 
+    /** True when web is full-screen and Android Auto floats as a mini PiP corner window. */
+    val isPipMode: Boolean
+        get() = webVisible && fraction <= 0.001f
+
     private val dividerWidth: Int
+    private val pipMargin: Int
+    private val pipBorderPx: Int
+    private val pipElevationPx: Float
+    private val pipMinW: Int
+    private val pipMaxW: Int
+    private val pipMinH: Int
+    private val pipMaxH: Int
 
     init {
+        isChildrenDrawingOrderEnabled = true
         val density = resources.displayMetrics.density
         dividerWidth = (DIVIDER_DP * density).toInt().coerceAtLeast(1)
+        pipMargin = (12 * density).toInt()
+        pipBorderPx = (2 * density).toInt().coerceAtLeast(1)
+        pipElevationPx = 8 * density
+        pipMinW = (160 * density).toInt()
+        pipMaxW = (360 * density).toInt()
+        pipMinH = (110 * density).toInt()
+        pipMaxH = (220 * density).toInt()
+    }
+
+    override fun getChildDrawingOrder(childCount: Int, drawingPosition: Int): Int {
+        if (isPipMode && childCount >= 3) {
+            // Draw web (2) underneath, divider (1), then AA mini-PiP (0) on top.
+            return when (drawingPosition) {
+                0 -> 2
+                1 -> 1
+                2 -> 0
+                else -> drawingPosition
+            }
+        }
+        return drawingPosition
+    }
+
+    private fun styleAaForPip(aa: android.view.View, pip: Boolean) {
+        if (pip) {
+            if (aa.elevation != pipElevationPx) {
+                aa.elevation = pipElevationPx
+                aa.setPadding(pipBorderPx, pipBorderPx, pipBorderPx, pipBorderPx)
+                aa.background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(android.graphics.Color.BLACK)
+                    setStroke(pipBorderPx, android.graphics.Color.parseColor("#CC8FD3D0"))
+                }
+            }
+        } else if (aa.elevation != 0f) {
+            aa.elevation = 0f
+            aa.setPadding(0, 0, 0, 0)
+            aa.background = null
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -62,6 +111,7 @@ class SplitLayout(context: Context) : ViewGroup(context) {
         val splitting = webVisible && web != null && fraction > 0.001f && fraction < 0.999f
         when {
             splitting -> {
+                styleAaForPip(aa, false)
                 val usable = (w - dividerWidth).coerceAtLeast(2)
                 val aaW = (usable * fraction).toInt().coerceIn(1, usable - 1)
                 val webW = usable - aaW
@@ -69,14 +119,17 @@ class SplitLayout(context: Context) : ViewGroup(context) {
                 divider?.measure(exactly(dividerWidth), exactly(h))
                 web?.measure(exactly(webW), exactly(h))
             }
-            webVisible && fraction <= 0.001f -> {
-                // Web full screen: AA is parked at zero width rather than hidden, so its surface
-                // and decoder stay alive and coming back is instant.
-                aa.measure(exactly(0), exactly(h))
-                divider?.measure(exactly(0), exactly(h))
+            isPipMode -> {
+                // Full web with Android Auto / Maps floating as a Mini PiP window in the top-left corner.
+                styleAaForPip(aa, true)
+                val pipW = (w * 0.30f).toInt().coerceIn(pipMinW, pipMaxW).coerceAtMost((w - pipMargin * 2).coerceAtLeast(1))
+                val pipH = (h * 0.36f).toInt().coerceIn(pipMinH, pipMaxH).coerceAtMost((h - pipMargin * 2).coerceAtLeast(1))
+                aa.measure(exactly(pipW), exactly(pipH))
+                divider?.measure(exactly(0), exactly(0))
                 web?.measure(exactly(w), exactly(h))
             }
             else -> {
+                styleAaForPip(aa, false)
                 aa.measure(exactly(w), exactly(h))
                 divider?.measure(exactly(0), exactly(h))
                 web?.measure(exactly(0), exactly(h))
@@ -108,10 +161,12 @@ class SplitLayout(context: Context) : ViewGroup(context) {
                     web?.layout(webX, 0, webX + webW, h)
                 }
             }
-            webVisible && fraction <= 0.001f -> {
-                aa.layout(0, 0, 0, h)
-                divider?.layout(0, 0, 0, 0)
+            isPipMode -> {
                 web?.layout(0, 0, w, h)
+                divider?.layout(0, 0, 0, 0)
+                val pipW = aa.measuredWidth
+                val pipH = aa.measuredHeight
+                aa.layout(pipMargin, pipMargin, pipMargin + pipW, pipMargin + pipH)
             }
             else -> {
                 aa.layout(0, 0, w, h)

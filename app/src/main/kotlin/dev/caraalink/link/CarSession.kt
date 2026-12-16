@@ -470,37 +470,13 @@ class CarSession(
             // A warm restart needs a moment for gearhead to tear down the old session.
             aaWatchdog.postDelayed({ if (mayAutoOpenAa(released, display.screen)) openAndroidAuto() }, 1500)
         }
-        // The split settled on a new pane size, or was closed (0,0). AA cannot renegotiate its
-        // resolution mid-session, so the session reconnects once per settled layout -- never per
-        // drag frame, and never twice for the same size.
+        // Keep the running AA session alive across split open/resize/close.
+        // Reconnecting gearhead's head unit server mid-session frequently causes it to hang
+        // on "Starting Android Auto..." and eventually report "Android Auto isn't responding".
+        // Scaling the existing TextureView in SplitLayout is instant and never drops AA.
         dev.caraalink.aa.AaReconnectBus.onSplitSettled = { width, height, visible ->
-            if (width <= 0 || height <= 0) {
-                if (dev.caraalink.aa.AaSplitTarget.active) {
-                    dev.caraalink.aa.AaSplitTarget.clear()
-                    aaPaneHidden = false
-                    logger.log("split closed -- reconnecting AA at full panel")
-                    reconnectAaKeepingDisplay()
-                }
-            } else if (!visible) {
-                // The web page took the whole panel ("web full screen"), which leaves AA a single
-                // pixel wide. Renegotiating for that is what broke the session: the log shows
-                // "split settled 1x592 -> 720x1280", then EOF, then auto-reconnects that never came
-                // back. A pane this small cannot show AA, so leave the running session alone.
-                if (!aaPaneHidden) {
-                    aaPaneHidden = true
-                    logger.log("AA pane collapsed to ${width}x$height -- keeping the current session")
-                }
-            } else {
-                aaPaneHidden = false
-                val desired = dev.caraalink.aa.AaServiceDiscovery.resolutionForPane(context, width, height)
-                if (dev.caraalink.aa.AaSplitTarget.shouldApply(desired, width, height)) {
-                    logger.log(
-                        "split settled ${width}x$height -> ${desired.width}x${desired.height} " +
-                            "-- reconnecting AA (#${dev.caraalink.aa.AaSplitTarget.reconnects})",
-                    )
-                    reconnectAaKeepingDisplay()
-                }
-            }
+            aaPaneHidden = !visible
+            logger.log("split settled ${width}x$height visible=$visible -- keeping active AA session")
         }
         val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
         val fillMode = dev.caraalink.settings.AppSettings.aaFillMode(context)

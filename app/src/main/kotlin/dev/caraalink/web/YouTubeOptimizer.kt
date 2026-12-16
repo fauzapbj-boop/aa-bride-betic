@@ -286,10 +286,28 @@ object YouTubeOptimizer {
             }, true);
           }
 
-          // 3. Lightweight CSS cleanup (hide ad containers, promo banners, and optional Shorts).
+          // 3. Dark mode + lightweight CSS cleanup (hide Open App, ad slots, clutter, and optional Shorts).
           function injectCss() {
+            try {
+              document.documentElement.setAttribute('dark', '');
+              document.documentElement.style.colorScheme = 'dark';
+            } catch (e) {}
             if (document.getElementById('__aaBridgeYtCss')) return;
-            var rules = [];
+            var rules = [
+              // Native-looking dark theme for m.youtube.com so it never blinds the driver at night.
+              'html, body, ytm-app, ytm-watch, ytm-mobile-topbar-renderer, ytm-pivot-bar-renderer, ' +
+              'ytm-slim-video-metadata-section-renderer, ytm-item-section-renderer { ' +
+              'background-color: #0F0F0F !important; color: #F1F1F1 !important; }',
+              'ytm-mobile-topbar-renderer { border-bottom: 1px solid #222 !important; }',
+              'ytm-pivot-bar-renderer { border-top: 1px solid #222 !important; }',
+              // Hide "Open App" button, app-install upsells, and non-essential action clutter.
+              'ytm-mobile-topbar-renderer ytm-button-renderer, ytm-open-app-button, .topbar-open-app-button, ' +
+              'a[href^="intent://"], a[href*="play.google.com"], ' +
+              '[aria-label*="Open App" i], [aria-label*="Buka Aplikasi" i], ' +
+              'ytm-upsell-dialog-renderer, ytm-mealbar-promo-renderer, ' +
+              'ytm-slim-video-action-bar-renderer, slim-video-action-bar-renderer, ' +
+              'ytm-comments-entry-point-header-renderer { display: none !important; }'
+            ];
             if (BLOCK_ADS) {
               rules.push(
                 'ad-slot-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer, ' +
@@ -303,7 +321,6 @@ object YouTubeOptimizer {
                 'ytm-pivot-bar-item-renderer:has(.pivot-shorts) { display: none !important; }'
               );
             }
-            if (!rules.length) return;
             var style = document.createElement('style');
             style.id = '__aaBridgeYtCss';
             style.textContent = rules.join('\n');

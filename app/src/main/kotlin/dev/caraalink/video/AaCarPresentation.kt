@@ -238,11 +238,10 @@ class AaCarPresentation(
             // exactly as the protocol doc describes.
             val contentWidth = (videoWidth - widthMargin).coerceAtLeast(1)
             val contentHeight = (videoHeight - heightMargin).coerceAtLeast(1)
-            // Never crop just because a split is open. Forcing Fill here meant that dragging the
-            // pane narrower sliced the edges off Android Auto's own UI -- the picture was "filling"
-            // the panel by losing content. Fit is the honest default and the owner's own setting
-            // still decides; the reconnect on a real aspect change is what removes the bars.
-            val fill = dev.caraalink.settings.AppSettings.aaFillMode(context) == dev.caraalink.settings.AppSettings.AaFillMode.FILL
+            // Automatically fill the pane when split-screen or Mini PiP is open so Google Maps has
+            // no thick top/bottom black bars (since we keep AA alive without reconnecting).
+            val fill = splitLayout?.webVisible == true ||
+                dev.caraalink.settings.AppSettings.aaFillMode(context) == dev.caraalink.settings.AppSettings.AaFillMode.FILL
             val scale = if (fill) {
                 maxOf(aw.toFloat() / contentWidth, ah.toFloat() / contentHeight)
             } else {

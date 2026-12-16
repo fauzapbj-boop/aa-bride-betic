@@ -432,7 +432,6 @@ class WebPane(
         val blockAds = dev.caraalink.settings.AppSettings.webSkipAds(context)
         val forceH264 = dev.caraalink.settings.AppSettings.webForceH264(context)
         val hideShorts = dev.caraalink.settings.AppSettings.webHideShorts(context)
-        if (!blockAds && !forceH264 && !hideShorts) return
         web.evaluateJavascript(
             YouTubeOptimizer.bootstrapScript(
                 blockAds = blockAds,
@@ -751,7 +750,7 @@ class WebPane(
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private companion object {
-        const val BAR_DP = 52
+        const val BAR_DP = 44
         const val BUTTON_DP = 48
     }
 }

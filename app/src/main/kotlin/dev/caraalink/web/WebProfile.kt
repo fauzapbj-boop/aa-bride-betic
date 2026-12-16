@@ -66,6 +66,12 @@ object WebProfile {
             s.loadWithOverviewMode = false
         }
         s.cacheMode = WebSettings.LOAD_DEFAULT
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            s.isAlgorithmicDarkeningAllowed = true
+        } else {
+            @Suppress("DEPRECATION")
+            s.forceDark = WebSettings.FORCE_DARK_ON
+        }
 
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false

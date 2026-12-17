@@ -238,9 +238,9 @@ class AaCarPresentation(
             // exactly as the protocol doc describes.
             val contentWidth = (videoWidth - widthMargin).coerceAtLeast(1)
             val contentHeight = (videoHeight - heightMargin).coerceAtLeast(1)
-            // Automatically fill the pane when split-screen or Mini PiP is open so Google Maps has
-            // no thick top/bottom black bars (since we keep AA alive without reconnecting).
-            val fill = splitLayout?.webVisible == true ||
+            // In Mini Maps PiP (16:9 box), always FIT so the entire map & turn-by-turn card stay
+            // unclipped without black bars. In normal split-screen, follow the user's Fill/Fit setting.
+            val fill = splitLayout?.isPipMode != true &&
                 dev.caraalink.settings.AppSettings.aaFillMode(context) == dev.caraalink.settings.AppSettings.AaFillMode.FILL
             val scale = if (fill) {
                 maxOf(aw.toFloat() / contentWidth, ah.toFloat() / contentHeight)

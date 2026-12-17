@@ -120,10 +120,16 @@ class SplitLayout(context: Context) : ViewGroup(context) {
                 web?.measure(exactly(webW), exactly(h))
             }
             isPipMode -> {
-                // Full web with Android Auto / Maps floating as a Mini PiP window in the top-left corner.
+                // Full web with Android Auto / Maps floating as a 16:9 Mini PiP window in the top-left corner.
                 styleAaForPip(aa, true)
-                val pipW = (w * 0.30f).toInt().coerceIn(pipMinW, pipMaxW).coerceAtMost((w - pipMargin * 2).coerceAtLeast(1))
-                val pipH = (h * 0.36f).toInt().coerceIn(pipMinH, pipMaxH).coerceAtMost((h - pipMargin * 2).coerceAtLeast(1))
+                val maxW = (w - pipMargin * 2).coerceAtLeast(1)
+                val maxH = (h - pipMargin * 2).coerceAtLeast(1)
+                var pipW = (w * 0.34f).toInt().coerceIn(pipMinW, pipMaxW).coerceAtMost(maxW)
+                var pipH = (pipW * 9) / 16
+                if (pipH > maxH) {
+                    pipH = maxH
+                    pipW = ((pipH * 16) / 9).coerceAtMost(maxW)
+                }
                 aa.measure(exactly(pipW), exactly(pipH))
                 divider?.measure(exactly(0), exactly(0))
                 web?.measure(exactly(w), exactly(h))

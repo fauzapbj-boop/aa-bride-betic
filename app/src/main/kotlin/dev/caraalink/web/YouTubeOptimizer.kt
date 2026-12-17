@@ -300,6 +300,13 @@ object YouTubeOptimizer {
               'background-color: #0F0F0F !important; color: #F1F1F1 !important; }',
               'ytm-mobile-topbar-renderer { border-bottom: 1px solid #222 !important; }',
               'ytm-pivot-bar-renderer { border-top: 1px solid #222 !important; }',
+              // Darken the bottom "Next:" playlist bar so no bright white card remains at night.
+              'ytm-playlist-panel-renderer, .playlist-entrypoint-background, .playlist-entrypoint-header, ' +
+              '.playlist-entrypoint-container, ytm-playlist-panel-video-renderer, ' +
+              '.watch-below-the-player .playlist-entrypoint-background { ' +
+              'background-color: #1E1E1E !important; color: #F1F1F1 !important; border-color: #333 !important; }',
+              '.playlist-entrypoint-header *, ytm-playlist-panel-renderer * { color: #F1F1F1 !important; }',
+              '.playlist-entrypoint-header svg, ytm-playlist-panel-renderer svg { fill: #F1F1F1 !important; }',
               // Hide "Open App" button, app-install upsells, and non-essential action clutter.
               'ytm-mobile-topbar-renderer ytm-button-renderer, ytm-open-app-button, .topbar-open-app-button, ' +
               'a[href^="intent://"], a[href*="play.google.com"], ' +
